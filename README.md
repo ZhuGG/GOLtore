@@ -1,2 +1,2 @@
 # GOLtore
-Conway FoL, tore, 3d
+Conway GoL, tore, 3d
