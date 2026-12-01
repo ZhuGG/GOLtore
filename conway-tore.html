@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f4ea">
+<title>Conway — Matière vivante</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#203b3f;--muted:#5d6865;--paper:#fbf8ef;--accent:#125a63;--line:#31515226;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:#f7f4ea;font-size:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden}button,select,input{font:inherit}button,select{color:inherit}button{cursor:pointer;border:0;background:none;min-height:40px;padding:0 13px;border-radius:5px}button:hover{background:#125a630c}button:disabled{opacity:.32;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}canvas[data-edit=true]{cursor:crosshair}
+header{position:fixed;top:34px;left:38px;pointer-events:none}.eyebrow{font:9px/1.5 Consolas,monospace;letter-spacing:.14em;color:var(--muted);margin:0 0 9px}h1{font-size:48px;font-weight:400;line-height:1;letter-spacing:-.065em;margin:0}h1 span{display:inline-block;font-size:17px;vertical-align:top;margin:3px 0 0 8px;color:var(--accent);letter-spacing:0}.state{margin:14px 0 0;font-size:11px;color:var(--muted)}.status-dot{display:inline-block;width:5px;height:5px;background:#087f83;border-radius:50%;margin-right:7px}body[data-paused=true] .status-dot{background:#ef6242}
+.stats{position:fixed;right:38px;top:36px;text-align:right;font:10px/1.8 Consolas,monospace;color:var(--muted)}.generation-line{display:flex;flex-direction:column-reverse;margin-bottom:9px}.generation-line strong{font-size:38px;font-weight:400;letter-spacing:-.055em;line-height:1.15;color:var(--ink)}.stats strong{font-weight:400}.stats-caption{text-transform:uppercase;font-size:8px;letter-spacing:.16em}.stats-inline{display:flex;justify-content:flex-end;gap:14px}
+.age-key{position:fixed;top:166px;left:40px;display:flex;flex-direction:column;gap:9px;pointer-events:none;font:10px Consolas,monospace;color:var(--muted)}.age-key span{display:flex;align-items:center;gap:8px}.age-key i{display:inline-block;width:5px;height:16px;background:var(--swatch);border-radius:4px;transform:rotate(25deg)}.age-key .key-title{font-size:8px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:2px}
+.controls{position:fixed;left:38px;bottom:42px;display:flex;align-items:center;gap:5px;background:#fbf8efed;padding:5px;border:1px solid var(--line);border-radius:40px;box-shadow:0 5px 25px #30433708}.controls button{border-radius:28px;height:42px}.controls #play{background:var(--accent);color:white;min-width:90px}.controls #play:hover{background:#0d464d}#step{font-size:21px;width:40px;padding:0}#undo{font-size:17px;width:40px;padding:0}.controls #seed{font-size:11px}
+.navigation{position:fixed;right:38px;bottom:48px;display:flex;align-items:center;gap:5px}.mode-switch{display:flex;gap:0}.navigation button{border-radius:0;color:var(--muted);position:relative;padding:0 11px}.navigation button[aria-pressed=true],.navigation button[aria-expanded=true]{color:var(--accent)}.navigation button[aria-pressed=true]:after,.navigation button[aria-expanded=true]:after{content:'';position:absolute;bottom:2px;left:11px;right:11px;height:2px;background:var(--accent)}#immerse{font-size:22px;margin-left:9px;width:40px;padding:0}
+.panel{position:fixed;bottom:111px;right:38px;width:310px;max-height:calc(100dvh - 200px);overflow:auto;padding:22px;background:#fbf8eff5;border:1px solid var(--line);border-radius:4px 22px 4px 4px;box-shadow:0 20px 50px #30433712;scrollbar-width:thin}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px}.panel h2{font-size:24px;font-weight:400;letter-spacing:-.035em;margin:0}.panel .eyebrow{margin-bottom:6px}.panel-head button{min-height:28px;padding:0 6px;font-size:20px;color:var(--muted)}.panel label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;color:var(--muted)}.panel select{max-width:170px;background:#e9e9dc;border:0;border-radius:3px;padding:9px;color:var(--ink)}.panel input[type=range]{width:110px;accent-color:var(--accent)}.panel output{font:11px Consolas,monospace;min-width:28px;text-align:right;color:var(--ink)}.range-control{display:flex;align-items:center;gap:8px}.panel input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}.panel fieldset{border:0;padding:0;margin:0 0 18px}.panel legend{width:100%;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px;font:9px Consolas,monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.panel p{font-size:11px;line-height:1.7;color:var(--muted)}.panel .subtle{font-size:10px;margin:8px 0}.panel-actions{display:flex;gap:8px;margin-top:14px}.panel-actions button{background:#e4e8dd;flex:1}.panel details{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}.panel summary{cursor:pointer;color:var(--muted);font-size:11px}.panel details p{margin-bottom:0}.editor-fields{display:flex;flex-direction:column;gap:5px}#editHelp{margin:14px 0 0}.pattern-note{border-left:2px solid #087f83;padding-left:10px}
+.hint{position:fixed;left:0;bottom:13px;width:100%;text-align:center;font:9px Consolas,monospace;color:var(--muted);margin:0;pointer-events:none}.error{position:fixed;top:38%;left:50%;transform:translateX(-50%);max-width:440px;width:85%;background:var(--paper);padding:24px;line-height:1.6;border:1px solid var(--line);border-radius:8px;z-index:10}.error:empty{display:none}.toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%);background:#203b3feb;color:#fbf8ef;padding:10px 17px;border-radius:30px;font-size:11px;pointer-events:none;z-index:5;max-width:calc(100vw - 32px);text-align:center}
+header,.stats,.controls,.navigation,.age-key,.hint{transition:opacity .5s,visibility .5s}body[data-immersive=true][data-ui-hidden=true] :is(header,.stats,.controls,.navigation,.age-key,.hint){opacity:0;visibility:hidden;pointer-events:none}body[data-ui-hidden=true] canvas{cursor:none}#leaveImmersion{position:fixed;right:20px;top:18px;height:32px;min-height:32px;padding:0 12px;background:#fbf8efb0;border:1px solid var(--line);color:var(--muted);border-radius:20px;font-size:10px}body[data-immersive=true] .stats{top:66px}
+@media(min-width:1400px){header{left:50px;top:44px}.age-key{left:52px;top:188px}.stats{top:46px;right:50px}.controls{left:50px;bottom:48px}.navigation{right:50px;bottom:54px}.panel{right:50px;bottom:118px}}
+@media(max-width:720px){header{left:20px;top:22px}h1{font-size:37px}.eyebrow{font-size:8px;letter-spacing:.09em}.state{font-size:10px;margin-top:11px}.stats{right:20px;top:24px}.generation-line strong{font-size:27px}.stats-inline{flex-direction:column;gap:0;font-size:9px}.age-key{top:132px;left:21px;right:18px;flex-direction:row;flex-wrap:wrap;gap:10px 14px;font-size:8px}.age-key .key-title{display:none}.age-key i{height:10px;width:4px}.age-key span{gap:5px}.controls{bottom:78px;left:50%;transform:translateX(-50%);white-space:nowrap}.navigation{right:auto;left:50%;transform:translateX(-50%);bottom:22px;white-space:nowrap;background:#f4f1e7c9;border-radius:30px;padding:0 9px}.panel{right:14px;left:14px;bottom:142px;width:auto;max-height:calc(100dvh - 260px);padding:18px}.hint{display:none}.toast{bottom:146px}.panel h2{font-size:23px}}
+@media(max-height:570px) and (min-width:721px){header{top:18px}h1{font-size:32px}.age-key{top:135px}.panel{max-height:calc(100dvh - 140px)}.controls{bottom:26px}.navigation{bottom:32px}.hint{bottom:7px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body{--age0:#087f83;--age1:#3158d5;--age2:#af7016;--age3:#cc4938}.age-key span:nth-child(2) i{background:var(--age0)}.age-key span:nth-child(3) i{background:var(--age1)}.age-key span:nth-child(4) i{background:var(--age2)}.age-key span:nth-child(5) i{background:var(--age3)}
+body[data-theme=abysses]{color-scheme:dark;--ink:#dbeef2;--muted:#9bb8c3;--paper:#0e2332;--accent:#63e9d0;--line:#95d7e22c;--age0:#c1fff0;--age1:#30ddc4;--age2:#59b8ff;--age3:#b49fff;color:var(--ink);background:#07131f}
+body[data-theme=abysses] :is(.controls,.navigation,.panel,#leaveImmersion){background:#0b1e2fed}body[data-theme=abysses] :is(.panel select,.panel-actions button){background:#173344}body[data-theme=abysses] .controls #play{color:#082630;background:#63e9d0}body[data-theme=abysses] button:hover{background:#81c9e014}body[data-theme=abysses] .controls #play:hover{background:#8ff4e0}body[data-theme=abysses] .toast{background:#dbeef2;color:#082630}
+body[data-theme=epure]{--ink:#252525;--muted:#656565;--paper:#fcfcf9;--accent:#d23c28;--line:#25252524;--age0:#d23c28;--age1:#454545;--age2:#777777;--age3:#202020;color:var(--ink);background:#f8f8f5}
+body[data-theme=epure] :is(.controls,.navigation,.panel,#leaveImmersion){background:#fcfcf9ed}body[data-theme=epure] :is(.panel select,.panel-actions button){background:#eaeae5}body[data-theme=epure] .controls #play:hover{background:#b32d1b}body[data-theme=epure] button:hover{background:#25252509}body[data-theme=epure] .toast{background:#252525}
+</style>
+<canvas id="scene" aria-label="Sculpture vivante : jeu de Conway sur un tore. Glissez pour tourner, zoomez à la molette."></canvas>
+<header><p class="eyebrow">MATIÈRE VIVANTE / V1</p><h1>conway<span>∞</span></h1><p class="state"><span class="status-dot"></span><span id="stateLabel">En mouvement</span> · Un monde sans bord.</p></header>
+<div class="stats"><div class="generation-line"><span class="stats-caption">Génération</span><strong id="generation">0</strong></div><div class="stats-inline"><span><strong id="cells">—</strong> cellules</span><span><strong id="rate">0</strong> gén/s</span></div></div>
+<div class="controls" aria-label="Commandes de la simulation">
+ <button id="play" title="Pause ou lecture (Espace)">Pause</button><button id="step" title="Une génération (flèche droite)" aria-label="Avancer d’une génération">→</button><button id="seed" title="Nouvelle population (R)">Resemer</button><button id="undo" disabled title="Annuler la dernière action (Ctrl / ⌘ Z)" aria-label="Annuler la dernière action">↶</button>
+</div>
+<nav class="navigation" aria-label="Explorer le monde"><div class="mode-switch" role="group" aria-label="Mode d’interaction"><button id="observe" aria-pressed="true">Observer</button><button id="create" aria-pressed="false" aria-expanded="false" aria-controls="editor">Créer</button></div><button id="settingsButton" aria-expanded="false" aria-controls="settings">Réglages</button><button id="immerse" aria-pressed="false" title="Immersion (I)" aria-label="Activer ou quitter l’immersion">⤢</button></nav>
+<button id="leaveImmersion" hidden title="Quitter l’immersion (Échap)">Quitter ×</button>
+<section id="editor" class="panel editor" aria-label="Atelier de création" hidden>
+ <div class="panel-head"><div><p class="eyebrow">INTERVENIR DANS LE VIVANT</p><h2>L’atelier</h2></div><button id="closeEditor" title="Fermer l’atelier" aria-label="Fermer l’atelier">×</button></div>
+ <div class="editor-fields"><label>Geste <select id="tool"><option value="paint">Dessiner</option><option value="erase">Effacer</option><option value="stamp">Poser un motif</option></select></label>
+ <label id="brushLabel">Pinceau <select id="brush"><option value="1">1 cellule</option><option value="3">3 × 3</option><option value="9" selected>9 × 9</option><option value="21">21 × 21</option></select></label>
+ <label id="patternLabel" hidden>Motif <select id="pattern"><option value="glider">Planeur</option><option value="blinker">Oscillateur</option><option value="gun">Canon à planeurs</option></select></label></div>
+ <p id="editHelp" aria-live="polite"></p><p class="pattern-note" id="patternNote" hidden></p>
+ <div class="panel-actions"><button id="empty">Tout effacer</button><button id="centerEditor">Recentrer</button></div>
+ <p class="subtle">Revenez à Observer pour tourner le tore. Lecture reprend l’évolution.</p>
+</section>
+<section id="settings" class="panel" aria-label="Réglages" hidden>
+ <div class="panel-head"><div><p class="eyebrow">RÉGLER L’EXPÉRIENCE</p><h2>Le milieu</h2></div><button id="closeSettings" aria-label="Fermer les réglages">×</button></div>
+ <fieldset><legend>Atmosphère</legend><label>Thème <select id="theme"><option value="pigment">Pigment</option><option value="abysses">Abysses</option><option value="epure">Épure</option></select></label><p class="subtle" id="themeDescription">Ivoire et pigments en mouvement.</p></fieldset>
+ <fieldset><legend>Population</legend><label>Capacité <select id="size" aria-label="Nombre de cellules"><option value="256">32 768</option><option value="512">131 072</option><option value="1024" selected>524 288</option><option value="2048">2,1 millions</option><option value="4096">8,4 millions</option></select></label><p class="subtle">Changer la capacité crée une nouvelle population.</p>
+ <label>Densité initiale <span class="range-control"><input id="density" type="range" min="0" max="100" value="35" aria-label="Densité initiale"><output id="densityValue">35 %</output></span></label>
+ <p class="subtle">Appliquée au prochain réensemencement.</p><label>Rythme <span class="range-control"><input id="speed" aria-label="Générations par seconde" type="range" min="1" max="30" value="12"><output id="speedValue">12</output></span></label></fieldset>
+ <fieldset><legend>Perception</legend><label>Grille <input id="grid" type="checkbox"></label><label>Rotation lente <input id="drift" type="checkbox"></label><label>Fond granulaire <input id="atmosphere" type="checkbox" checked></label><label>Présence du fond <span class="range-control"><input id="atmosphereStrength" aria-label="Intensité du fond" type="range" min="0" max="100" value="55"><output id="atmosphereValue">55 %</output></span></label></fieldset>
+ <fieldset><legend>Texture</legend><label>Grain <select id="grainSize" aria-label="Finesse du grain"><option value="2">Fin</option><option value="3.5" selected>Naturel</option><option value="5.5">Marqué</option></select></label><p class="subtle">Des courants d’encre et de grains traversent le fond. Leur mouvement se fige en pause.</p></fieldset>
+ <div class="panel-actions"><button id="center">Recentrer le tore</button></div>
+ <details><summary>Le principe & les gestes</summary><p>Une cellule naît avec 3 voisines ; elle survit avec 2 ou 3. Les couleurs indiquent son âge. Sur le tore, les bords se rejoignent.</p><p>Glisser : tourner · Molette / pincer : zoomer<br>Espace : pause · → : un pas · R : resemer<br>Ctrl / ⌘ Z : annuler · I : immersion<br>Échap : fermer · Double-clic en observation : recentrer</p><p>La grille se révèle en zoomant. Le fond s’arrête en pause ; la préférence de mouvement réduit est respectée.</p></details>
+</section>
+<div class="legend age-key" aria-label="Âge des cellules en générations"><span class="key-title">Cycle de vie</span><span><i style="--swatch:#087f83"></i>Naissance · 1</span><span><i style="--swatch:#3158d5"></i>Jeune · 2–7</span><span><i style="--swatch:#af7016"></i>Mature · 8–31</span><span><i style="--swatch:#cc4938"></i>Ancienne · 32+</span></div>
+<p class="hint">Glisser pour explorer · Molette pour s’approcher · Espace pour suspendre</p><div id="toast" class="toast" role="status" hidden></div><div id="error" class="error" role="alert"></div>
+
+<script>
+'use strict';
+// Single-file, offline WebGL 2. Conway B3/S23 lives on a periodic 2D lattice.
+// Two R8 textures: 1 byte/cell each, 0 = dead, 1..255 = age (saturated).
+// Fixed mesh: no per-cell objects or geometry.
+(() => {
+const $=id=>document.getElementById(id), canvas=$('scene');
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,powerPreference:'low-power',preserveDrawingBuffer:false});
+if(!gl){$('error').textContent='WebGL 2 est indisponible. Ouvrez ce fichier dans un navigateur récent avec l’accélération graphique activée.';document.querySelector('.controls').hidden=true;return;}
+try {
+const shader=(type,source)=>{const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;};
+const program=(vs,fs)=>{const p=gl.createProgram(),v=shader(gl.VERTEX_SHADER,vs),f=shader(gl.FRAGMENT_SHADER,fs);gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;};
+const compute=program(`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`,`#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D state;
+out vec4 result;
+void main(){
+ ivec2 p=ivec2(gl_FragCoord.xy),s=textureSize(state,0);int n=0;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+  if(x==0&&y==0)continue;
+  n+=texelFetch(state,(p+ivec2(x,y)+s)%s,0).r>0.?1:0;
+ }
+ float age=floor(texelFetch(state,p,0).r*255.+.5);
+ bool survives=n==3||(age>0.&&n==2);
+ result=vec4(survives?min(age+1.,255.)/255.:0.,0.,0.,1.);
+}`);
+const screenVertex=`#version 300 es
+out vec2 screenUV;
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);screenUV=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+// Slow noise flow cached at 320 px / 10 Hz. Crisp grains are resolved at display size.
+const atmosphereProgram=program(screenVertex,`#version 300 es
+precision highp float;
+in vec2 screenUV;
+uniform float phase;
+uniform float ratio;
+out vec4 color;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+void main(){
+ float t=phase*.065;vec2 p=(screenUV-.5)*vec2(ratio,1.)*3.8;
+ vec2 flow=vec2(noise(p*.7+vec2(t,3.2)),noise(p*.7+vec2(8.4,-t*.8)));
+ // Warped stream bands create visible currents instead of sparse noise contours.
+ float density=.5+.5*sin(p.y*2.1+p.x*.55+flow.x*5.-flow.y*3.+t*.8);
+ float pigment=noise(p*.6+flow*.3+11.);
+ color=vec4(flow,density,pigment);
+}`);
+const backgroundBlit=program(screenVertex,`#version 300 es
+precision highp float;
+in vec2 screenUV;
+uniform sampler2D backdrop;
+uniform float pixelRatio;
+uniform float grainSpacing;
+uniform float strength;
+uniform int theme;
+out vec4 color;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){
+ vec4 flow=texture(backdrop,screenUV);
+ if(theme==2){float fiber=hash(floor(gl_FragCoord.xy/pixelRatio))-.5;color=vec4(vec3(248.,248.,245.)/255.+fiber*.009*strength,1.);return;}
+ if(theme==1){
+  vec2 q=gl_FragCoord.xy/(pixelRatio*grainSpacing*4.)+(flow.rg-.5)*4.;vec2 tile=floor(q);
+  float id=hash(tile),variation=hash(tile+31.7);
+  vec2 local=fract(q)-(.5+.55*(vec2(id,variation)-.5));float d=length(local);
+  float aa=max(fwidth(d),.01),dotLight=1.-smoothstep(.07-aa*.5,.07+aa*.5,d);
+  float glow=exp(-d*d*30.)*.22;
+  float presence=smoothstep(.83,.95,id)*(.45+.55*flow.b);
+  float center=exp(-3.*dot((screenUV-.5)*vec2(1.3,1.),(screenUV-.5)*vec2(1.3,1.)));
+  vec3 deep=vec3(7.,19.,31.)/255.+vec3(.008,.025,.03)*center*strength;
+  color=vec4(deep+mix(vec3(.1,.55,.65),vec3(.4,.95,.78),variation)*(dotLight+glow)*presence*strength*.55,1.);return;
+ }
+ // A jittered lattice of pigment grains is deformed by the slowly evolving flow.
+ // Random identities are spatially stable: no random temporal flicker.
+ vec2 p=gl_FragCoord.xy/(pixelRatio*grainSpacing)+(flow.rg-.5)*7.;
+ vec2 id=floor(p),f=fract(p);
+ float seed=hash(id),seed2=hash(id+31.7);
+ vec2 center=.5+.70*(vec2(seed,seed2)-.5);
+ float radius=mix(.12,.26,hash(id+71.3));
+ float d=length(f-center),aa=max(fwidth(d),.01);
+ float dotMask=1.-smoothstep(radius-aa*.5,radius+aa*.5,d);
+ // Pigment collects along a narrow contour of the flow, leaving real empty space.
+ float ribbon=exp(-pow((flow.b-.5)*5.2,2.));
+ float population=smoothstep(seed-.06,seed+.06,ribbon*.86);
+ float dust=dotMask*population;
+ vec3 paper=vec3(247.,244.,234.)/255.;
+ vec3 ink=mix(vec3(.12,.33,.35),vec3(.19,.31,.62),flow.a);
+ ink=mix(ink,vec3(.71,.31,.20),smoothstep(.77,.96,seed2)*.75);
+ float periphery=mix(.16,1.,smoothstep(.38,1.1,length((screenUV-.5)/vec2(.44,.60))));
+ float margins=.3+.7*smoothstep(.02,.20,screenUV.y)*(1.-smoothstep(.78,1.,screenUV.y));
+ float amount=clamp(strength,0.,1.);
+ vec3 wash=mix(vec3(.54,.77,.72),vec3(.85,.68,.48),flow.a);
+ vec3 base=mix(paper,wash,ribbon*.34*periphery*margins*amount);
+ base=mix(base,ink,dust*.9*periphery*margins*amount);
+ color=vec4(base,1.);
+}`);
+const atmosphereUniforms={phase:gl.getUniformLocation(atmosphereProgram,'phase'),ratio:gl.getUniformLocation(atmosphereProgram,'ratio')};
+const backdropUniform=gl.getUniformLocation(backgroundBlit,'backdrop');
+const grainUniforms={pixelRatio:gl.getUniformLocation(backgroundBlit,'pixelRatio'),spacing:gl.getUniformLocation(backgroundBlit,'grainSpacing'),strength:gl.getUniformLocation(backgroundBlit,'strength'),theme:gl.getUniformLocation(backgroundBlit,'theme')};
+
+const backgroundTexture=gl.createTexture(),backgroundFrame=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,backgroundTexture);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+let backgroundWidth=0,backgroundHeight=0,atmosphereTime=0,backgroundTime=-1;
+const surface=program(`#version 300 es
+precision highp float;
+layout(location=0) in vec2 param;
+uniform vec2 angles;
+uniform float distance;
+uniform float aspect;
+out vec2 uv;
+out vec3 normal;
+out vec3 point;
+vec3 rotate(vec3 p){float a=angles.x,b=angles.y;p=vec3(cos(a)*p.x+sin(a)*p.z,p.y,-sin(a)*p.x+cos(a)*p.z);return vec3(p.x,cos(b)*p.y-sin(b)*p.z,sin(b)*p.y+cos(b)*p.z);}
+void main(){
+ uv=param;float u=param.x*6.28318530718,v=param.y*6.28318530718;
+ vec3 n=vec3(cos(u)*cos(v),sin(v),sin(u)*cos(v));
+ vec3 p=vec3((1.5+.57*cos(v))*cos(u),.57*sin(v),(1.5+.57*cos(v))*sin(u));
+ normal=rotate(n);point=rotate(p);float z=distance-point.z;
+ gl_Position=vec4(point.x*2.7/aspect,point.y*2.7,(40.1/39.9)*z-(8./39.9),z);
+}`,`#version 300 es
+precision highp float;
+uniform sampler2D state;
+in vec2 uv;
+in vec3 normal;
+in vec3 point;
+out vec4 color;
+uniform bool showGrid;
+uniform int theme;
+uniform float distance;
+uniform bool previewEnabled;
+uniform bool previewErase;
+uniform sampler2D previewMask;
+uniform vec2 previewOrigin;
+uniform vec2 previewSize;
+void main(){
+ vec2 size=vec2(textureSize(state,0)),cell=uv*size;
+ // Switch off subpixel gutters instead of drawing millions of tiny grid lines.
+ vec2 fw=max(fwidth(cell),vec2(.001));
+ vec2 edge=min(fract(cell),1.-fract(cell));
+ float age=floor(texture(state,uv).r*255.+.5);
+ float life=step(.5,age);
+ vec3 n=normalize(normal),view=normalize(vec3(0.,0.,distance)-point);
+ vec3 key=normalize(vec3(-.6,1.1,1.4)),fill=normalize(vec3(1.,.15,.7));
+ float diffuse=max(dot(n,key),0.),bounce=max(dot(n,fill),0.);
+ float light=.48+.4*diffuse+.12*bounce;
+ // Analytic darkening inside the ring and a wide studio reflection, no shadow maps.
+ float cavity=1.-.13*smoothstep(.15,1.,-cos(uv.y*6.28318530718));
+ vec3 ambient=mix(vec3(.57,.66,.63),vec3(.86,.89,.82),n.y*.5+.5);
+ vec3 dead=mix(ambient,vec3(1.,.98,.92),diffuse*.8)*cavity;
+ vec3 live=age<1.5?vec3(8.,127.,131.)/255.:age<7.5?vec3(49.,88.,213.)/255.:age<31.5?vec3(175.,112.,22.)/255.:vec3(204.,73.,56.)/255.;
+ float specular=pow(max(dot(n,normalize(key+view)),0.),28.);
+ vec3 base=mix(dead,live*(.78+.22*light),life);
+ base+=vec3(1.,.95,.9)*specular*mix(.14,.025,life);
+ float rim=pow(1.-max(dot(n,view),0.),3.);
+ base=mix(base,vec3(.96,.98,.90),rim*.24*(1.-life));
+ if(theme==1){
+  vec3 darkSurface=(vec3(.025,.105,.15)+vec3(.035,.12,.15)*diffuse)*cavity;
+  vec3 luminous=age<1.5?vec3(193.,255.,240.)/255.:age<7.5?vec3(48.,221.,196.)/255.:age<31.5?vec3(89.,184.,255.)/255.:vec3(180.,159.,255.)/255.;
+  base=mix(darkSurface+vec3(.08,.38,.39)*rim*.4,luminous*(.8+.2*diffuse),life);
+  base+=vec3(.04,.18,.20)*specular*(1.-life);
+ }else if(theme==2){
+  vec3 chalk=vec3(.70+.27*diffuse)*cavity;
+  vec3 graphite=age<1.5?vec3(210.,60.,40.)/255.:age<7.5?vec3(69.)/255.:age<31.5?vec3(119.)/255.:vec3(32.)/255.;
+  base=mix(chalk+vec3(rim*.06),graphite,life);
+ }
+ if(showGrid){
+  float line=1.-smoothstep(.25,1.,min(edge.x/fw.x,edge.y/fw.y));
+  float visible=1.-smoothstep(.18,.65,max(fw.x,fw.y));
+  base=mix(base,theme==1?vec3(.35,.58,.65):vec3(.19,.28,.4),line*visible*.65);
+ }
+ if(previewEnabled){
+  vec2 local=mod(cell-previewOrigin+size,size);
+  if(all(lessThan(local,previewSize))){
+   float ink=texelFetch(previewMask,ivec2(local),0).r;
+   vec2 border=min(local,previewSize-local)/fw;
+   float outline=1.-smoothstep(.8,1.8,min(border.x,border.y));
+   vec3 tint=previewErase?vec3(1.,.24,.12):vec3(1.,.54,0.);
+   base=mix(base,tint,previewErase?.4:(ink>.0?.86:.14));
+   base=mix(base,vec3(.18,.06,.32),outline*.85);
+  }
+ }
+ color=vec4(base,1.);
+}`);
+const uniforms=(p,names)=>Object.fromEntries(names.map(n=>[n,gl.getUniformLocation(p,n)]));
+const su=uniforms(surface,['angles','distance','aspect','state','showGrid','previewEnabled','previewErase','previewMask','previewOrigin','previewSize','theme']);
+const previewTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,previewTexture);
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,64,64);
+let previewCell=null,previewSpec=null,editing=false,strokeSaved=false;
+let undoTexture=null,undoFrame=null,undoGeneration=0,undoAvailable=false;
+const emptyVAO=gl.createVertexArray(),mesh=gl.createVertexArray();gl.bindVertexArray(mesh);
+const nx=192,ny=96,vertices=new Float32Array((nx+1)*(ny+1)*2),indices=new Uint16Array(nx*ny*6);
+let k=0;for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){vertices[k++]=x/nx;vertices[k++]=y/ny;}
+k=0;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let a=y*(nx+1)+x,b=a+nx+1;indices.set([a,b,a+1,a+1,b,b+1],k);k+=6;}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
+gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+gl.disable(gl.DITHER);
+let textures=[],frames=[],width=1024,height=512,front=0,generation=0,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let yaw=.28,pitch=.65,distance=6.5,dirty=true,request=0,lastStep=0,lastDraw=0,lastStats=performance.now(),steps=0;
+let immersive=false,ownsFullscreen=false,hideTimer=0,lastFrame=performance.now(),lastInteraction=0;
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const themes={pigment:{id:0,clear:[247/255,244/255,234/255],description:'Ivoire et pigments en mouvement.'},abysses:{id:1,clear:[7/255,19/255,31/255],description:'Cellules lumineuses et particules en suspension.'},epure:{id:2,clear:[248/255,248/255,245/255],description:'Craie, graphite et naissances vermillon. Un fond immobile.'}};
+let activeTheme=themes.pigment;
+const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+for(const option of $('size').options)option.disabled=Number(option.value)>maxSize;
+function setPlaying(value){playing=value;$('play').textContent=playing?'Pause':'Lecture';document.body.dataset.paused=String(!playing);$('stateLabel').textContent=editing?'Création':playing?'En mouvement':'En pause';lastStep=performance.now();if(!playing){$('rate').textContent='0';steps=0;}wake();}
+function discardUndo(){if(undoTexture)gl.deleteTexture(undoTexture);if(undoFrame)gl.deleteFramebuffer(undoFrame);undoTexture=null;undoFrame=null;undoAvailable=false;$('undo').disabled=true;}
+function checkpoint(){
+ if(!undoTexture){
+  undoTexture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,undoTexture);gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,width,height);
+  undoFrame=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,undoFrame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,undoTexture,0);
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,frames[front]);gl.bindTexture(gl.TEXTURE_2D,undoTexture);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,width,height);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ undoGeneration=generation;undoAvailable=true;$('undo').disabled=false;
+}
+function undo(){
+ if(!undoAvailable)return;setPlaying(false);previewCell=null;strokeSaved=false;lastCell=null;
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,undoFrame);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,frames[front]);
+ gl.blitFramebuffer(0,0,width,height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ generation=undoGeneration;undoAvailable=false;$('undo').disabled=true;change();
+}
+function seed(){
+ const data=new Uint8Array(width*height);let r=(Math.random()*4294967296)>>>0||1;
+ const threshold=Number($('density').value)/100*4294967296;
+ for(let i=0;i<data.length;i++){r^=r<<13;r^=r>>>17;r^=r<<5;data[i]=(r>>>0)<threshold?1:0;}
+ gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RED,gl.UNSIGNED_BYTE,data);
+ generation=0;steps=0;lastStats=performance.now();$('generation').textContent='0';$('rate').textContent='0';dirty=true;wake();
+}
+function allocate(){
+ discardUndo();previewCell=null;
+ width=Number($('size').value);height=width/2;
+ for(const t of textures)gl.deleteTexture(t);for(const f of frames)gl.deleteFramebuffer(f);textures=[];frames=[];front=0;
+ for(let i=0;i<2;i++){
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,width,height,0,gl.RED,gl.UNSIGNED_BYTE,null);textures.push(t);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);frames.push(f);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Mémoire graphique insuffisante pour cette grille.');
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);$('cells').textContent=(width*height).toLocaleString('fr-FR');seed();
+}
+function step(){
+ gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(emptyVAO);gl.useProgram(compute);gl.bindFramebuffer(gl.FRAMEBUFFER,frames[1-front]);gl.viewport(0,0,width,height);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.drawArrays(gl.TRIANGLES,0,3);front=1-front;generation++;steps++;dirty=true;
+}
+function drawAtmosphere(w,h){
+ const scale=Math.min(1,320/Math.max(w,h)),bw=Math.max(1,Math.round(w*scale)),bh=Math.max(1,Math.round(h*scale));
+ gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(emptyVAO);gl.activeTexture(gl.TEXTURE0);
+ gl.bindTexture(gl.TEXTURE_2D,backgroundTexture);
+ if(bw!==backgroundWidth||bh!==backgroundHeight){
+  backgroundWidth=bw;backgroundHeight=bh;backgroundTime=-1;
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,bw,bh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,backgroundFrame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,backgroundTexture,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Le fond graphique ne peut pas être initialisé.');
+ }
+ if(backgroundTime<0||atmosphereTime-backgroundTime>=.1){
+  gl.bindFramebuffer(gl.FRAMEBUFFER,backgroundFrame);gl.viewport(0,0,bw,bh);gl.useProgram(atmosphereProgram);
+ gl.uniform1f(atmosphereUniforms.phase,atmosphereTime);gl.uniform1f(atmosphereUniforms.ratio,w/h);gl.drawArrays(gl.TRIANGLES,0,3);backgroundTime=atmosphereTime;
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(backgroundBlit);gl.uniform1i(backdropUniform,0);
+ gl.uniform1i(grainUniforms.theme,activeTheme.id);
+ gl.uniform1f(grainUniforms.pixelRatio,Math.min(devicePixelRatio||1,1.5));gl.uniform1f(grainUniforms.spacing,Number($('grainSize').value));gl.uniform1f(grainUniforms.strength,Number($('atmosphereStrength').value)/100);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.enable(gl.DEPTH_TEST);
+}
+function draw(){
+ const dpr=Math.min(devicePixelRatio||1,1.5),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.clearColor(...activeTheme.clear,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ if($('atmosphere').checked&&Number($('atmosphereStrength').value)>0)drawAtmosphere(w,h);
+ gl.useProgram(surface);gl.uniform1i(su.theme,activeTheme.id);gl.uniform1i(su.previewEnabled,editing&&previewCell&&previewSpec?1:0);
+ if(editing&&previewCell&&previewSpec){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,previewTexture);gl.uniform1i(su.previewMask,1);gl.uniform1i(su.previewErase,$('tool').value==='erase'?1:0);gl.uniform2f(su.previewOrigin,previewCell[0]-Math.floor(previewSpec.w/2),previewCell[1]-Math.floor(previewSpec.h/2));gl.uniform2f(su.previewSize,previewSpec.w,previewSpec.h);}
+ gl.useProgram(surface);gl.bindVertexArray(mesh);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.uniform1i(su.state,0);gl.uniform1i(su.showGrid,$('grid').checked?1:0);gl.uniform2f(su.angles,yaw,pitch);gl.uniform1f(su.distance,distance*Math.max(1,.97/(w/h)));gl.uniform1f(su.aspect,w/h);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+ $('generation').textContent=generation.toLocaleString('fr-FR');dirty=false;
+}
+function tick(now){
+ request=0;if(document.hidden)return;
+ const elapsed=Math.min((now-lastFrame)/1000,.1);lastFrame=now;
+ if(activeTheme.id!==2&&$('atmosphere').checked&&Number($('atmosphereStrength').value)>0&&playing&&!editing&&!reducedMotion.matches){atmosphereTime+=elapsed;if(atmosphereTime-backgroundTime>=.1)dirty=true;}
+ if($('drift').checked&&playing&&!editing&&!pointers.size&&now-lastInteraction>1600){yaw+=elapsed*.045;dirty=true;}
+ if(playing&&now-lastStep>=1000/Number($('speed').value)){step();lastStep=now;}
+ if(dirty&&now-lastDraw>=1000/30){draw();lastDraw=now;}
+ if(now-lastStats>=1000){$('rate').textContent=(steps*1000/(now-lastStats)).toFixed(1);steps=0;lastStats=now;}
+ if(playing||dirty)wake();
+}
+function wake(){if(!request&&!document.hidden)request=requestAnimationFrame(tick);}
+function change(){dirty=true;wake();}
+let toastTimer=0;
+function announce(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true;},2400);}
+function setSettings(open){
+ if(open&&editing)setMode(false);
+ $('settings').hidden=!open;$('settingsButton').setAttribute('aria-expanded',String(open));revealUI();
+}
+function recenter(){yaw=.28;pitch=.65;distance=6.5;lastInteraction=performance.now();previewCell=null;change();announce('Vue recentrée');}
+$('center').onclick=$('centerEditor').onclick=recenter;
+$('settingsButton').onclick=()=>setSettings($('settings').hidden);
+$('closeSettings').onclick=()=>{setSettings(false);$('settingsButton').focus();};
+$('closeEditor').onclick=()=>{setMode(false);$('create').focus();};
+canvas.addEventListener('dblclick',()=>{if(!editing)recenter();});
+function revealUI(){
+ document.body.dataset.uiHidden='false';clearTimeout(hideTimer);
+ if(!immersive||editing||!$('settings').hidden)return;
+ hideTimer=setTimeout(()=>{
+  const panel=document.querySelector('.controls');
+  const nav=document.querySelector('.navigation');
+  if(panel.contains(document.activeElement)||panel.matches(':hover')||nav.contains(document.activeElement)||nav.matches(':hover')||$('leaveImmersion')===document.activeElement||pointers.size){revealUI();return;}
+  document.body.dataset.uiHidden='true';
+ },2400);
+}
+async function setImmersive(value){
+ immersive=value;document.body.dataset.immersive=String(value);$('immerse').setAttribute('aria-pressed',String(value));$('leaveImmersion').hidden=!value;
+ if(value&&editing)setMode(false);if(value){$('settings').hidden=true;$('settingsButton').setAttribute('aria-expanded','false');}revealUI();
+ if(value&&!document.fullscreenElement&&document.documentElement.requestFullscreen){
+  try{await document.documentElement.requestFullscreen();if(immersive){ownsFullscreen=true;}else if(document.fullscreenElement){await document.exitFullscreen();}}catch{/* In-app browsers can retain the same immersive layout without fullscreen permission. */}
+ }else if(!value&&ownsFullscreen){ownsFullscreen=false;if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}}
+}
+$('immerse').onclick=e=>{if(e.detail)e.currentTarget.blur();setImmersive(!immersive);};
+$('leaveImmersion').onclick=()=>setImmersive(false);
+$('drift').onchange=()=>{lastFrame=performance.now();change();};
+$('atmosphere').onchange=change;
+$('atmosphereStrength').oninput=()=>{$('atmosphereValue').value=$('atmosphereStrength').value+' %';change();};
+$('grainSize').onchange=change;
+$('theme').onchange=()=>{activeTheme=themes[$('theme').value];document.body.dataset.theme=$('theme').value;$('themeDescription').textContent=activeTheme.description;backgroundTime=-1;change();};
+reducedMotion.addEventListener('change',e=>{if(e.matches){$('drift').checked=false;change();}});
+document.addEventListener('fullscreenchange',()=>{if(ownsFullscreen&&!document.fullscreenElement){ownsFullscreen=false;setImmersive(false);}});
+document.addEventListener('pointermove',()=>revealUI(),{passive:true});
+document.addEventListener('pointerdown',e=>{
+ if(document.body.dataset.uiHidden==='true'&&e.pointerType==='touch'){e.preventDefault();e.stopPropagation();}
+ lastInteraction=performance.now();revealUI();
+},{capture:true});
+document.addEventListener('focusin',revealUI);
+document.addEventListener('keydown',revealUI);
+$('play').onclick=()=>{if(!playing&&editing)setMode(false);setPlaying(!playing);};
+$('step').onclick=()=>{setPlaying(false);step();wake();};
+$('seed').onclick=()=>{checkpoint();seed();announce('Nouvelle population · '+$('density').value+' %');};
+$('size').onchange=()=>{try{allocate();}catch(e){setPlaying(false);$('error').textContent=e.message;}};
+$('speed').oninput=()=>{$('speedValue').value=$('speed').value;};
+$('density').oninput=()=>{$('densityValue').value=$('density').value+' %';};
+$('grid').onchange=change;
+const patterns={
+ glider:{w:3,h:3,cells:[[1,0],[2,1],[0,2],[1,2],[2,2]]},
+ blinker:{w:3,h:3,cells:[[0,1],[1,1],[2,1]]},
+ gun:{w:36,h:9,cells:[[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[34,2],[35,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]]}
+};
+// Update only the touched texels, splitting rectangles at periodic seams.
+function writePatch(x,y,w,h,data){
+ x=((x%width)+width)%width;y=((y%height)+height)%height;
+ gl.bindTexture(gl.TEXTURE_2D,textures[front]);
+ for(let sy=0;sy<h;){const dy=(y+sy)%height,nh=Math.min(h-sy,height-dy);
+  for(let sx=0;sx<w;){const dx=(x+sx)%width,nw=Math.min(w-sx,width-dx),part=new Uint8Array(nw*nh);
+   for(let row=0;row<nh;row++)part.set(data.subarray((sy+row)*w+sx,(sy+row)*w+sx+nw),row*nw);
+   gl.texSubImage2D(gl.TEXTURE_2D,0,dx,dy,nw,nh,gl.RED,gl.UNSIGNED_BYTE,part);sx+=nw;
+  }sy+=nh;
+ }change();
+}
+// Ray march the mathematical torus. No GPU readback and no per-cell picking geometry.
+function pick(clientX,clientY){
+ const rect=canvas.getBoundingClientRect(),aspect=rect.width/rect.height;
+ const inverse=p=>{const cb=Math.cos(pitch),sb=Math.sin(pitch),ca=Math.cos(yaw),sa=Math.sin(yaw);
+  const q=[p[0],cb*p[1]+sb*p[2],-sb*p[1]+cb*p[2]];return [ca*q[0]-sa*q[2],q[1],sa*q[0]+ca*q[2]];};
+ const origin=inverse([0,0,distance*Math.max(1,.97/aspect)]);
+ const ray=inverse([((clientX-rect.left)/rect.width*2-1)*aspect/2.7,(1-(clientY-rect.top)/rect.height*2)/2.7,-1]);
+ const length=Math.hypot(...ray);for(let i=0;i<3;i++)ray[i]/=length;
+ let t=0;
+ for(let i=0;i<128&&t<32;i++){
+  const x=origin[0]+ray[0]*t,y=origin[1]+ray[1]*t,z=origin[2]+ray[2]*t;
+  const radial=Math.hypot(x,z),d=Math.hypot(radial-1.5,y)-.57;
+  if(Math.abs(d)<.0001){const u=(Math.atan2(z,x)/(2*Math.PI)+1)%1,v=(Math.atan2(y,radial-1.5)/(2*Math.PI)+1)%1;return [Math.floor(u*width),Math.floor(v*height)];}
+  t+=Math.max(Math.abs(d),.00005);
+ }return null;
+}
+let lastCell=null;
+function makeSpec(){
+ if($('tool').value==='stamp'){
+  const p=patterns[$('pattern').value],w=p.w+4,h=p.h+4,data=new Uint8Array(w*h);
+  for(const [x,y] of p.cells)data[(y+2)*w+x+2]=1;return {w,h,data};
+ }
+ const w=Number($('brush').value),data=new Uint8Array(w*w);if($('tool').value==='paint')data.fill(1);return {w,h:w,data};
+}
+function refreshPreview(){
+ previewSpec=makeSpec();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,previewTexture);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,previewSpec.w,previewSpec.h,gl.RED,gl.UNSIGNED_BYTE,previewSpec.data);change();
+}
+function hover(e){
+ const next=editing?pick(e.clientX,e.clientY):null;
+ if(String(next)!==String(previewCell)){previewCell=next;change();}
+}
+function editAt(e,first){
+ const cell=pick(e.clientX,e.clientY);if(!cell){lastCell=null;return;}
+ const mode=$('tool').value;if(mode==='stamp'&&!first)return;
+ setPlaying(false);
+ if(!strokeSaved){checkpoint();strokeSaved=true;}
+ if(mode==='stamp'){
+  const {w,h,data}=makeSpec();
+  writePatch(cell[0]-Math.floor(w/2),cell[1]-Math.floor(h/2),w,h,data);
+ }else{
+  const n=Number($('brush').value),data=new Uint8Array(n*n);if(mode==='paint')data.fill(1);
+  const prev=lastCell||cell;
+  const dx=((cell[0]-prev[0]+width*1.5)%width)-width/2,dy=((cell[1]-prev[1]+height*1.5)%height)-height/2;
+  const count=Math.min(512,Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,n/2))));
+  for(let i=1;i<=count;i++)writePatch(Math.round(prev[0]+dx*i/count)-Math.floor(n/2),Math.round(prev[1]+dy*i/count)-Math.floor(n/2),n,n,data);
+ }lastCell=cell;
+}
+function updateTool(){
+ const mode=$('tool').value;lastCell=null;previewCell=null;canvas.dataset.edit=String(editing);
+ $('brushLabel').hidden=!(mode==='paint'||mode==='erase');$('patternLabel').hidden=mode!=='stamp';
+ $('editHelp').textContent=(mode==='stamp'?'Survolez, puis cliquez pour poser le motif. La zone encadrée est remplacée.':'Survolez pour voir l’empreinte, glissez pour '+(mode==='paint'?'dessiner':'effacer')+'.')+' Le bouton ↶ annule le dernier geste.';
+ $('patternNote').hidden=mode!=='stamp';
+ $('patternNote').textContent={glider:'Cinq cellules, un voyage sans fin. Le planeur avance en diagonale tous les quatre pas.',blinker:'Trois cellules alternent entre deux orientations. La pulsation la plus simple.',gun:'Un canon de Gosper émet un planeur tous les trente pas. Essayez-le sur une grille vide.'}[$('pattern').value];
+ document.querySelector('.hint').textContent=editing?'Créer · Aperçu ambre / gomme corail · Ctrl / ⌘ Z : annuler · Échap : observer':'Glisser pour tourner · Molette / pincer pour zoomer · Espace pour suspendre';
+ refreshPreview();
+}
+$('tool').onchange=updateTool;
+$('brush').onchange=refreshPreview;$('pattern').onchange=updateTool;
+function setMode(create){
+ if(create){$('settings').hidden=true;$('settingsButton').setAttribute('aria-expanded','false');}
+ editing=create;previewCell=null;lastCell=null;strokeSaved=false;$('editor').hidden=!create;
+ $('create').setAttribute('aria-expanded',String(create));$('create').setAttribute('aria-pressed',String(create));$('observe').setAttribute('aria-pressed',String(!create));
+ if(create)setPlaying(false);else $('stateLabel').textContent=playing?'En mouvement':'En pause';
+ updateTool();revealUI();
+}
+$('create').onclick=()=>setMode(true);$('observe').onclick=()=>setMode(false);$('undo').onclick=undo;
+$('empty').onclick=()=>{setPlaying(false);checkpoint();const zero=new Uint8Array(width*height);gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RED,gl.UNSIGNED_BYTE,zero);generation=0;change();};
+updateTool();
+const pointers=new Map();let pinch=0,gesturePinch=false;
+canvas.onpointerdown=e=>{if(e.button!==0)return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;lastCell=null;if(pointers.size===1){strokeSaved=false;gesturePinch=false;}else gesturePinch=true;hover(e);if(editing&&pointers.size===1&&e.pointerType!=='touch')editAt(e,true);};
+canvas.onpointermove=e=>{
+ const prev=pointers.get(e.pointerId);hover(e);if(!prev)return;pointers.set(e.pointerId,[e.clientX,e.clientY]);
+ lastInteraction=performance.now();
+ if(pointers.size===2){lastCell=null;previewCell=null;const [a,b]=[...pointers.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)distance=Math.max(2.4,Math.min(14,distance*pinch/Math.max(1,d)));pinch=d;}
+ else if(editing){if(!gesturePinch)editAt(e,!strokeSaved);}
+ else{yaw+=(e.clientX-prev[0])*.006;pitch+=(e.clientY-prev[1])*.006;}change();
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(!pointers.has(e.pointerId))return;if(e.type==='pointerup'&&e.pointerType==='touch'&&editing&&!gesturePinch&&!strokeSaved)editAt(e,true);pointers.delete(e.pointerId);pinch=0;lastCell=null;if(!pointers.size){strokeSaved=false;gesturePinch=false;}if(e.pointerType==='touch'){previewCell=null;change();}};
+canvas.onpointerleave=()=>{previewCell=null;change();};
+canvas.addEventListener('wheel',e=>{e.preventDefault();lastInteraction=performance.now();revealUI();distance=Math.max(2.4,Math.min(14,distance*Math.exp(e.deltaY*.001)));hover(e);change();},{passive:false});
+addEventListener('resize',()=>{previewCell=null;change();});
+addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();undo();return;}
+ if(e.code==='Escape'){if(!$('settings').hidden){setSettings(false);$('settingsButton').focus();}else if(editing){setMode(false);$('create').focus();}else if(immersive)setImmersive(false);return;}
+ if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;
+ if(e.code==='KeyI'){setImmersive(!immersive);return;}
+ if(e.code==='Space'){e.preventDefault();$('play').click();}if(e.code==='ArrowRight'){e.preventDefault();$('step').click();}if(e.code==='KeyR')$('seed').click();
+});
+document.addEventListener('visibilitychange',()=>{lastStep=performance.now();lastFrame=lastStep;lastStats=lastStep;steps=0;if(!document.hidden){revealUI();wake();}});
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();playing=false;if(request)cancelAnimationFrame(request);$('error').textContent='Le contexte graphique a été interrompu. Rechargez la page pour reprendre.';});
+allocate();setPlaying(playing);
+// Small diagnostic hook for validating GPU rules without a second implementation in the app.
+window.conway={get width(){return width;},get height(){return height;},get generation(){return generation;},get playing(){return playing;},step:()=>{$('step').click();},read:()=>{const a=new Uint8Array(width*height*4);gl.bindFramebuffer(gl.FRAMEBUFFER,frames[front]);gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.bindFramebuffer(gl.FRAMEBUFFER,null);return a;},load:cells=>{setPlaying(false);const a=new Uint8Array(width*height);for(const [x,y] of cells)a[((y+height)%height)*width+(x+width)%width]=1;gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,width,height,gl.RED,gl.UNSIGNED_BYTE,a);generation=0;change();},getError:()=>gl.getError()};
+} catch(e){console.error(e);$('error').textContent='Impossible de démarrer le rendu : '+e.message;}
+})();
+</script>
+</html>
