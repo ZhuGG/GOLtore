@@ -64,9 +64,9 @@ Dans les [réglages Pages du dépôt](https://github.com/ZhuGG/GOLtore/settings/
 
 Une fois Pages activé et le déploiement réussi, l’expérience sera accessible à cette adresse :
 
-**https://zhugg.github.io/GOLtore/conway-tore.html**
+**https://zhugg.github.io/GOLtore/**
 
-Cette adresse est la cible de publication, pas une confirmation que Pages est déjà activé. Le fichier conserve son nom actuel : utilisez le chemin complet `/conway-tore.html` pour ouvrir l’expérience directement.
+La page `index.html` redirige automatiquement vers `conway-tore.html`. Le [lien direct vers le jeu](https://zhugg.github.io/GOLtore/conway-tore.html) reste également disponible.
 
 [Documentation officielle GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
